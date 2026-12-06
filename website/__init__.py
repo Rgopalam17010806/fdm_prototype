@@ -6,6 +6,8 @@ from flask_sqlalchemy import SQLAlchemy
 from flask_login import LoginManager
 import sqlalchemy as sa
 
+from website.load_data import load_data
+
 db = SQLAlchemy()
 DB_NAME = "database.db"
 
@@ -22,24 +24,24 @@ def create_app():
     from .auth import auth
     app.register_blueprint(views, url_prefix="/")
     app.register_blueprint(auth, url_prefix="/")
-    from .models import User
+    from .models import User, Attendees
     register_cli_commands(app)
     engine = sa.create_engine(app.config['SQLALCHEMY_DATABASE_URI'])
     inspector = sa.inspect(engine)
-    if not inspector.has_table("users"):
+    if not inspector.has_table("user"):
         with app.app_context():
-            db.drop_all()
             db.create_all()
+            load_data(db)
             app.logger.info('Initialized the database!')
     else:
-        app.logger.info('Database already contains the users table.')
+        app.logger.info('Database already contains the user table.')
     login_manager = LoginManager()
     login_manager.login_view = 'auth.login'
     login_manager.init_app(app)
 
     @login_manager.user_loader
     def load_user(user_id):
-        return User.query.get(int(user_id))
+        return db.session.get(User, int(user_id))
 
     return app
 
@@ -47,7 +49,7 @@ def create_app():
 def register_cli_commands(app):
     @app.cli.command('init_db')
     def initialize_database():
-        """Initialize the database."""
         db.drop_all()
         db.create_all()
+        load_data(db)
         echo('Initialized the database!')

@@ -1,0 +1,159 @@
+{% extends "base.html" %}
+{% block title %} Event Follow-up Hub {% endblock %}
+{% block header %} Event Follow-up Hub {% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+  <div>
+    <div class="small text-muted mb-1">Hello, {{ user.first_name }} · Staff view · spreadsheet-backed</div>
+    <h2 class="mb-1">Spring Careers Fair: results &amp; attendees</h2>
+    <p class="text-muted mb-0">Aggregated metrics and student follow-up records loaded from Excel via SQLite.</p>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="#overview-section" class="btn btn-sm btn-outline-success">Overview</a>
+    <a href="#attendees-section" class="btn btn-sm btn-outline-secondary">Attendees ({{ total_count }})</a>
+  </div>
+</div>
+
+<div id="overview-section">
+  <div class="row g-3 mb-4">
+    {% for item in dashboard.kpis %}
+    <div class="col-6 col-lg-3">
+      <div class="p-3 bg-white border rounded-3 h-100">
+        <div class="text-muted small mb-1">{{ item.label }}</div>
+        <div class="fs-2 fw-bold">{{ item.value }}</div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+
+  <div class="row g-3 mb-4">
+    <div class="col-lg-6">
+      <div class="p-4 bg-white border rounded-3 h-100">
+        <h5 class="mb-3">Average feedback (out of 5)</h5>
+        {% for item in dashboard.feedback %}
+        <div class="{% if not loop.last %}mb-3{% endif %}">
+          <div class="d-flex justify-content-between small mb-1"><span>{{ item.label }}</span><strong>{{ item.value }}</strong></div>
+          <div class="progress" style="height: 8px;"><div class="progress-bar bg-success" style="width: {{ item.percent }}%;"></div></div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="col-lg-6">
+      <div class="p-4 bg-white border rounded-3 h-100">
+        <h5 class="mb-3">Interest areas selected by students</h5>
+        {% for item in dashboard.interests %}
+        <div class="{% if not loop.last %}mb-2{% endif %}">
+          <div class="d-flex justify-content-between small mb-1"><span>{{ item.label }}</span><strong>{{ item.value }}</strong></div>
+          <div class="progress" style="height: 8px;"><div class="progress-bar bg-success" style="width: {{ item.percent }}%;"></div></div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <div class="row g-3 mb-5">
+    <div class="col-lg-6">
+      <div class="p-4 bg-white border rounded-3 h-100">
+        <h5 class="mb-3">Recent student comments</h5>
+        {% for comment in dashboard.comments %}
+        <p class="{% if not loop.last %}mb-2{% else %}mb-0{% endif %}">"{{ comment }}"</p>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="col-lg-6">
+      <div class="p-4 bg-white border rounded-3 h-100">
+        <div class="d-flex align-items-center gap-2 mb-3">
+          <h5 class="mb-0">AI assistant</h5>
+          <span class="badge bg-success-subtle text-success">AI</span>
+        </div>
+        <div class="p-2 mb-2 bg-light rounded small">What programmes are open to computer science students?</div>
+        <div class="p-2 mb-3 bg-success-subtle rounded small">I'm an AI assistant. [PROGRAMME INFORMATION] For anything else, I can pass you to a member of the team.</div>
+        <input type="text" class="form-control form-control-sm" placeholder="Ask about programmes or resources">
+      </div>
+    </div>
+  </div>
+</div>
+
+<hr class="my-4">
+
+<div id="attendees-section">
+  <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
+    <div>
+      <h4 class="mb-1">Event Attendees</h4>
+      <p class="text-muted small mb-0">
+        Showing {{ attendees|length }} of {{ total_count }} registered students · {{ consented_count }} opted in for follow-up
+      </p>
+    </div>
+  </div>
+
+  <form method="GET" action="{{ url_for('views.dashboard') }}#attendees-section" class="row g-2 mb-3">
+    <div class="col-md-6">
+      <input
+        type="text"
+        name="q"
+        value="{{ search_query }}"
+        class="form-control form-control-sm"
+        placeholder="Search by ID, student name, course, interest, or status..."
+      >
+    </div>
+    <div class="col-md-4">
+      <select name="segment" class="form-select form-select-sm">
+        {% for seg in segments %}
+        <option value="{{ seg }}" {% if seg == selected_segment %}selected{% endif %}>
+          Segment: {{ seg }}
+        </option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2 d-flex gap-2">
+      <button type="submit" class="btn btn-sm btn-success w-100">Filter</button>
+      <a href="{{ url_for('views.dashboard') }}#attendees-section" class="btn btn-sm btn-outline-secondary">Reset</a>
+    </div>
+  </form>
+
+  <div class="bg-white border rounded-3 overflow-hidden">
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="table-light small">
+          <tr>
+            <th>Reg ID</th>
+            <th>Student</th>
+            <th>Course</th>
+            <th>Interests</th>
+            <th>Segment</th>
+            <th>Consent</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody class="small">
+          {% for row in attendees %}
+          <tr>
+            <td class="fw-semibold">{{ row.reg_id }}</td>
+            <td>{{ row.name }}</td>
+            <td>{{ row.course }}</td>
+            <td>{{ row.interests }}</td>
+            <td><span class="badge bg-light text-dark border">{{ row.segment }}</span></td>
+            <td>
+              {% if row.consent|lower == 'yes' %}
+              <span class="badge bg-success-subtle text-success">Yes</span>
+              {% else %}
+              <span class="badge bg-secondary-subtle text-secondary">No</span>
+              {% endif %}
+            </td>
+            <td>{{ row.status }}</td>
+          </tr>
+          {% else %}
+          <tr>
+            <td colspan="7" class="text-center text-muted py-4">
+              No matching attendees found.
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -23,10 +23,11 @@ client = WebApplicationClient(GOOGLE_CLIENT_ID)
 def google():
     google_provider_config = get_google_provider_config()
     authorization_endpoint = google_provider_config['authorization_endpoint']
-    return redirect(client.prepare_request_uri(authorization_endpoint,
-                                               request.host_url + "callback",
-                                               ['openid', 'email', 'profile'])
-                    )
+    return redirect(client.prepare_request_uri(
+        authorization_endpoint,
+        request.host_url + "callback",
+        ['openid', 'email', 'profile']
+    ))
 
 
 @auth.route('/callback')
@@ -51,30 +52,33 @@ def callback():
     uri, headers, body = client.add_token(userinfo_endpoint)
     userinfo_response = requests.get(uri, headers=headers, data=body).json()
     if userinfo_response.get('email_verified'):
-        # unique_id = userinfo_response['sub']
         users_email = userinfo_response['email']
-        # picture = userinfo_response['picture']
         first_name = userinfo_response['given_name']
         last_name = userinfo_response['family_name']
         user = User.query.filter_by(email=users_email).first()
         if not user:
-            user = User(email=users_email, password='', first_name=first_name,
-                        last_name=last_name, phone='', type='GOOGLE')
+            user = User(
+                email=users_email,
+                password='',
+                first_name=first_name,
+                last_name=last_name,
+                phone='',
+                type='GOOGLE'
+            )
             db.session.add(user)
             db.session.commit()
         if user.type != "GOOGLE":
-            flash('Looks like you have signed in using username and password before, try logging in using username '
-                  'and password combination', category='error')
+            flash(
+                'Looks like you have signed in using username and password before, try logging in using username and password combination',
+                category='error'
+            )
         else:
             flash('Signed in successfully', category='success')
             login_user(user, remember=True)
+            return redirect(url_for('views.index'))
     else:
         flash('Unable to login', category='error')
-    if current_user.is_authenticated:
-        # return redirect(url_for('views.home'))
-        return render_template("home.html", user=current_user)
-    else:
-        return render_template("login.html", user=current_user)
+    return redirect(url_for('auth.login'))
 
 
 def get_google_provider_config():
@@ -89,21 +93,21 @@ def login():
         user = User.query.filter_by(email=email).first()
         if user:
             if user.type == "GOOGLE":
-                flash('It appears you have used Google to sign in before. Please try using Google sign in.',
-                      category='error')
+                flash(
+                    'It appears you have used Google to sign in before. Please try using Google sign in.',
+                    category='error'
+                )
             elif check_password_hash(user.password, password):
                 flash('Logged in successfully', category='success')
                 login_user(user, remember=True)
-                return redirect(url_for('views.home'))
+                return redirect(url_for('views.index'))
             else:
                 flash('Invalid password', category='error')
         else:
             flash('User does not exist', category='error')
     if current_user.is_authenticated:
-        # return redirect(url_for('views.home'))
-        return render_template("home.html", user=current_user)
-    else:
-        return render_template("login.html", user=current_user)
+        return redirect(url_for('views.index'))
+    return render_template("login.html", user=current_user)
 
 
 @auth.route('/logout')
@@ -113,7 +117,7 @@ def logout():
     return redirect(url_for("auth.login"))
 
 
-@auth.route('/signup', methods=['GET', 'POST'])
+@auth.route('/sign_up', methods=['GET', 'POST'])
 def signup():
     if request.method == "POST":
         email = request.form.get("email")
@@ -124,18 +128,26 @@ def signup():
         phone = request.form.get("phone")
         user = User.query.filter_by(email=email).first()
         if user:
-            flash('Email already registered, or could have used Google sign in before.', category='success')
+            flash(
+                'Email already registered, or could have used Google sign in before.',
+                category='error'
+            )
         elif len(email) < 4:
             flash('Email must be greater than 3 characters', category='error')
         elif password != confirm:
             flash('Passwords dont match', category='error')
         else:
-            user = User(email=email, password=generate_password_hash(password), first_name=firstName,
-                        last_name=lastName, phone=phone, type='CUSTOM')
+            user = User(
+                email=email,
+                password=generate_password_hash(password),
+                first_name=firstName,
+                last_name=lastName,
+                phone=phone,
+                type='CUSTOM'
+            )
             db.session.add(user)
             db.session.commit()
             flash('Account created', category='success')
             login_user(user, remember=True)
-            # return redirect(url_for('views.home'))
-            return render_template("home.html", user=current_user)
+            return redirect(url_for('views.index'))
     return render_template("sign_up.html", user=current_user)
