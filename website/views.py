@@ -1,9 +1,31 @@
+import json
+from pathlib import Path
 from flask import Blueprint, render_template, request
 from flask_login import login_required, current_user
 from .models import Attendees, DashboardItem
 from .viewmodels import DashboardViewModel
 
 views = Blueprint('views', __name__)
+BASE_DIR = Path(__file__).resolve().parent.parent
+COMMENTS_FILE = BASE_DIR / "init_data" / "comments.json"
+
+
+def _load_json_comments():
+    if not COMMENTS_FILE.exists():
+        return []
+    with COMMENTS_FILE.open(encoding="utf-8") as f:
+        data = json.load(f)
+    if not isinstance(data, list):
+        return []
+    normalized = []
+    for item in data:
+        if isinstance(item, dict):
+            normalized.append({
+                "author": str(item.get("author", "")).strip(),
+                "meta": str(item.get("meta", "")).strip(),
+                "text": str(item.get("text", "")).strip(),
+            })
+    return [c for c in normalized if c["text"]]
 
 
 def build_dashboard_view_model():
@@ -17,7 +39,12 @@ def build_dashboard_view_model():
         {"label": r.label, "value": r.value, "percent": r.percent}
         for r in rows if r.section == "interest"
     ]
-    comments = [r.label for r in rows if r.section == "comment"]
+    comments = [
+        {"author": "", "meta": "", "text": r.label}
+        for r in rows if r.section == "comment"
+    ]
+    if not comments:
+        comments = _load_json_comments()
 
     return DashboardViewModel(
         kpis=kpis,

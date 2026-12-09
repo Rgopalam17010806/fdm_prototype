@@ -56,9 +56,30 @@
     <div class="col-lg-6">
       <div class="p-4 bg-white border rounded-3 h-100">
         <h5 class="mb-3">Recent student comments</h5>
-        {% for comment in dashboard.comments %}
-        <p class="{% if not loop.last %}mb-2{% else %}mb-0{% endif %}">"{{ comment }}"</p>
-        {% endfor %}
+        <div
+          id="comments-scrollspy-box"
+          data-bs-spy="scroll"
+          data-bs-smooth-scroll="true"
+          class="scrollspy-example pe-2"
+          tabindex="0"
+        >
+          {% for comment in dashboard.comments %}
+          <div id="comment-{{ loop.index }}" class="{% if not loop.last %}mb-3 pb-2 border-bottom{% endif %}">
+            {% if comment is mapping %}
+              {% if comment.get("author") or comment.get("meta") %}
+              <div class="small text-muted">
+                {{ comment.get("author", "") }}{% if comment.get("author") and comment.get("meta") %} · {% endif %}{{ comment.get("meta", "") }}
+              </div>
+              {% endif %}
+              <div class="mt-1">{{ comment.get("text", "") }}</div>
+            {% else %}
+              <div>{{ comment }}</div>
+            {% endif %}
+          </div>
+          {% else %}
+          <p class="text-muted small mb-0">No student comments yet.</p>
+          {% endfor %}
+        </div>
       </div>
     </div>
 
