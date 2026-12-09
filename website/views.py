@@ -1,6 +1,6 @@
 import json
 from pathlib import Path
-from flask import Blueprint, render_template, request
+from flask import Blueprint, jsonify, render_template, request
 from flask_login import login_required, current_user
 from .models import Attendees, DashboardItem
 from .viewmodels import DashboardViewModel
@@ -39,12 +39,12 @@ def build_dashboard_view_model():
         {"label": r.label, "value": r.value, "percent": r.percent}
         for r in rows if r.section == "interest"
     ]
-    comments = [
-        {"author": "", "meta": "", "text": r.label}
-        for r in rows if r.section == "comment"
-    ]
+    comments = _load_json_comments()
     if not comments:
-        comments = _load_json_comments()
+        comments = [
+            {"author": "", "meta": "", "text": r.label}
+            for r in rows if r.section == "comment"
+        ]
 
     return DashboardViewModel(
         kpis=kpis,
@@ -105,3 +105,45 @@ def dashboard():
         selected_segment=selected_segment,
         search_query=request.args.get("q", ""),
     )
+
+
+@views.route('/api/assistant', methods=['POST'])
+@login_required
+def assistant_chat():
+    payload = request.get_json(silent=True) or {}
+    question = (payload.get("message") or "").strip()
+    if not question:
+        return jsonify({
+            "reply": "Ask me about AI, Data Science, or Software Engineering roles, application resources, or next steps after the fair."
+        })
+
+    q = question.lower()
+
+    if "ai" in q or "artificial intelligence" in q or "machine learning" in q or "llm" in q:
+        reply = (
+            "For AI and machine learning pathways, students typically benefit from strong Python skills, "
+            "practical data/model projects, and clear examples of how you evaluated your work. "
+            "You'll only receive AI-relevant roles and resources if AI is selected in your interests—or I can pass this question to a team member."
+        )
+    elif "data science" in q or "data" in q or "sql" in q or "analytics" in q:
+        reply = (
+            "Data Science and analytics tracks focus on data cleaning, SQL/querying, statistical thinking, "
+            "and turning datasets into clear insights. I can pass specific role questions to the careers team."
+        )
+    elif "software" in q or "developer" in q or "coding" in q or "engineering" in q or "programme" in q or "program" in q:
+        reply = (
+            "Software engineering and technical pathways look for clean code habits, teamwork, and real build projects "
+            "(web apps, APIs, or tools). For specific programme eligibility or dates, I can pass you to a member of the team."
+        )
+    elif "resource" in q or "prep" in q or "interview" in q or "cv" in q or "resume" in q:
+        reply = (
+            "A good post-fair checklist is: review the notes from your stand chat, tailor follow-up projects to your chosen interest area, "
+            "and check the resources shared with your interest group. For tailored 1-to-1 advice, I can pass you to the team."
+        )
+    else:
+        reply = (
+            "I can help with general questions about AI, Data Science, and Software Engineering pathways or prep resources. "
+            "For anything specific to your registration or conversation with a rep, I can pass you to a member of the team."
+        )
+
+    return jsonify({"reply": reply})

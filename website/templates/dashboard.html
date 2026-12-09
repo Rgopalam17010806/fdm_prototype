@@ -84,14 +84,26 @@
     </div>
 
     <div class="col-lg-6">
-      <div class="p-4 bg-white border rounded-3 h-100">
+      <div class="p-4 bg-white border rounded-3 h-100 d-flex flex-column">
         <div class="d-flex align-items-center gap-2 mb-3">
           <h5 class="mb-0">AI assistant</h5>
           <span class="badge bg-success-subtle text-success">AI</span>
         </div>
-        <div class="p-2 mb-2 bg-light rounded small">What programmes are open to computer science students?</div>
-        <div class="p-2 mb-3 bg-success-subtle rounded small">I'm an AI assistant. [PROGRAMME INFORMATION] For anything else, I can pass you to a member of the team.</div>
-        <input type="text" class="form-control form-control-sm" placeholder="Ask about programmes or resources">
+        <div id="ai-chat-log" class="mb-3 pe-1" style="max-height: 165px; overflow-y: auto;">
+          <div class="p-2 mb-2 bg-light rounded small">What programmes are open to computer science students?</div>
+          <div class="p-2 mb-2 bg-success-subtle rounded small">
+            I'm an AI assistant. Computer science students can explore AI, Data Science, and Software Engineering pathways with tailored resources—for anything else, I can pass you to a member of the team.
+          </div>
+        </div>
+        <form id="ai-assistant-form" class="mt-auto">
+          <input
+            id="ai-assistant-input"
+            type="text"
+            class="form-control form-control-sm"
+            placeholder="Ask about programmes or resources"
+            autocomplete="off"
+          >
+        </form>
       </div>
     </div>
   </div>
